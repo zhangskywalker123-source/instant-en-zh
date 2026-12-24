@@ -9,7 +9,7 @@
  *   5. 对未注入内容脚本的旧标签页按需注入
  */
 
-importScripts('../shared/config.js', '../shared/light-provider.js', 'local-service.js', 'light-client.js');
+importScripts('../shared/config.js', '../shared/light-provider.js', '../models/protocol.js', 'local-service.js', 'light-client.js', 'model-client.js');
 
 var UT = self.UT;
 var DEFAULTS = UT.DEFAULTS;
@@ -126,18 +126,34 @@ var TECH_GLOSSARY = [
   'garbage collection=垃圾回收', 'compiler=编译器', 'interpreter=解释器', 'migration=迁移'
 ].join('；');
 
-function buildMessages(texts, glossary, noThink) {
-  var sys = BASE_SYSTEM;
+var BASE_SYSTEM_ZH2EN = [
+  'You are a professional Simplified-Chinese to English translator, skilled in technical docs, news and product UI.',
+  '',
+  'Rules (must follow all):',
+  '1. Output only the translation itself. No explanations, quotes or prefixes.',
+  '2. Keep code, commands, file names, variables, URLs, e-mails, version numbers and proper nouns unchanged.',
+  '3. Keep Markdown markup (**, `, #, -, []() etc.) intact.',
+  '4. Keep numbers, dates and percentages unchanged.',
+  '5. Translate naturally into fluent English; do not translate word-by-word.',
+  '6. If the source is already English, return it as is.',
+  '7. Match the original tone.'
+].join('\n');
+
+function buildMessages(texts, glossary, noThink, direction) {
+  var toEnglish = direction === 'zh-en';
+  var sys = toEnglish ? BASE_SYSTEM_ZH2EN : BASE_SYSTEM;
   var extra = TECH_GLOSSARY + (glossary ? '；' + glossary : '');
-  sys += '\n\n术语统一按下表译法（出现时严格采用）：' + extra;
+  sys += (toEnglish ? '\n\n参考术语表（原文为中文时忽略英文键）：' : '\n\n术语统一按下表译法（出现时严格采用）：') + extra;
 
   var user;
+  var target = toEnglish ? '英文' : '简体中文';
+  var sourceName = toEnglish ? '中文' : '英文';
   if (texts.length === 1) {
-    user = '把下面这段内容翻译成简体中文：\n\n' + texts[0];
+    user = '把下面这段内容翻译成' + target + '：\n\n' + texts[0];
   } else {
     user = [
-      '下面是一个 JSON 数组，每项是一条待翻译的英文内容。',
-      '请逐条翻译成简体中文，然后只输出一个 JSON 数组，元素个数与顺序必须完全一致。',
+      '下面是一个 JSON 数组，每项是一条待翻译的' + sourceName + '内容。',
+      '请逐条翻译成' + target + '，然后只输出一个 JSON 数组，元素个数与顺序必须完全一致。',
       '不要输出 markdown 代码块标记，不要输出任何额外说明。',
       '',
       JSON.stringify(texts)
@@ -261,8 +277,8 @@ async function callLocal(texts,s,glossary){
   const model=UT_LOCAL.selectModel(service,s.localModel);
   const key=service.base===UT_LOCAL.baseOf(s.localBaseUrl||DEFAULTS.localBaseUrl)?(s.localApiKey||''):'';
   const native=service.protocol==='ollama';
-  const body=native?{model,messages:buildMessages(texts,glossary,true),stream:false,think:false,options:{temperature:0.2,num_predict:4096}}:
-    {model,messages:buildMessages(texts,glossary,false),temperature:0.2,stream:false};
+  const body=native?{model,messages:buildMessages(texts,glossary,true,s.direction||'en-zh'),stream:false,think:false,options:{temperature:0.2,num_predict:4096}}:
+    {model,messages:buildMessages(texts,glossary,false,s.direction||'en-zh'),temperature:0.2,stream:false};
   let data;
   try{data=await UT_LOCAL.json(service.base+(native?'/api/chat':'/v1/chat/completions'),key,Number(s.localTimeoutMs)||60000,body);}
   catch(e){localProbeCache=null;throw Error('本地模型请求失败：'+service.base+' '+e.message);}
@@ -300,7 +316,7 @@ async function callCloud(texts, s, glossary) {
       },
       body: JSON.stringify({
         model: s.cloudModel || DEFAULTS.cloudModel,
-        messages: buildMessages(texts, glossary, false),
+        messages: buildMessages(texts, glossary, false, s.direction || 'en-zh'),
         temperature: 0.2,
         stream: false
       }),
@@ -342,7 +358,8 @@ function enqueue(task) {
 
 async function runEngine(texts,s,glossary){
   const engine=s.engine||'light';
-  const handlers={local:callLocal,cloud:callCloud,light:(t,st,g)=>UT_LIGHT.translate(t,st.lightProvider||'auto',g)};
+  const handlers={local:callLocal,cloud:callCloud,light:(t,st,g)=>UT_LIGHT.translate(t,st.lightProvider||'auto',g),
+    model:(t,st,g)=>UT_MODEL_CLIENT.translate(t,st.modelId||'',g,st.direction||'en-zh',{idleSeconds:st.modelIdleSeconds})};
   const validate=r=>Array.isArray(r)&&r.length===texts.length&&r.every(x=>typeof x==='string'&&x.trim());
   const primary=handlers[engine];
   if(!primary)throw Error('未知翻译引擎');
@@ -365,7 +382,7 @@ async function translateTexts(texts, s, glossary) {
   await ensureCache();
 
   var resolvedLight=s.engine==='light'?await UT_LIGHT_PROVIDER.resolve(s.lightProvider||'auto'):'';
-  var cacheContext=JSON.stringify([s.engine,resolvedLight,s.localBaseUrl,s.localModel,s.cloudBaseUrl,s.cloudModel,glossary,'dict-v2']);
+  var cacheContext=JSON.stringify([s.engine,resolvedLight,s.localBaseUrl,s.localModel,s.cloudBaseUrl,s.cloudModel,s.modelId||'',s.direction||'en-zh',glossary,'dict-v2']);
   if(s.engine==='local'){try{const service=await resolveLocal(s);cacheContext+=JSON.stringify([service.base,UT_LOCAL.selectModel(service,s.localModel)]);}catch(e){}}
   const ctxBytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(cacheContext));
   const ctxKey=Array.from(new Uint8Array(ctxBytes),b=>b.toString(16).padStart(2,'0')).join('');
@@ -695,6 +712,19 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
       .then(r=>sendResponse({ok:true,...r}),e=>sendResponse({ok:false,error:e.message}));
     return true;
   }
+  if (msg.type === MSG.MODEL_API) {
+    /* 模型市场操作只接受扩展自身页面（设置页/弹窗）发起；网页内容脚本（sender.url 是网页地址）不能调用 */
+    var senderUrl = (sender && sender.url) || '';
+    if (sender && sender.tab && senderUrl.indexOf(chrome.runtime.getURL('')) !== 0) {
+      sendResponse({ ok: false, error: '请在扩展设置页操作本地模型' });
+      return;
+    }
+    UT_MODEL_CLIENT.request(msg.action, msg.payload || {})
+      .then(function (r) { sendResponse(r); })
+      .catch(function (err) { sendResponse({ ok: false, error: (err && err.message) ? err.message : String(err) }); });
+    return true;
+  }
+
   if (msg.type === MSG.TEST_CONNECTION) {
     getSettings().then(s=>{
       const target=msg.target==='cloud'?callCloud:msg.target==='light'?(t,st,g)=>UT_LIGHT.translate(t,st.lightProvider||'auto',g):callLocal;

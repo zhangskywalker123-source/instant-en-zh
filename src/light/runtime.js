@@ -10,7 +10,7 @@
  async function make(provider,progress){
    if(provider==='opus'){
      let lib;
-     try{lib=await import(chrome.runtime.getURL('src/light/vendor/transformers.web.js'));}
+     try{lib=await import(chrome.runtime.getURL('src/light/vendor/transformers.min.js'));}
      catch{throw Error('OPUS-MT 运行库未安装；请使用 Chrome 轻量翻译或安装 OPUS-MT 组件。');}
      lib.env.allowLocalModels=true;
      lib.env.localModelPath=chrome.runtime.getURL('models/');

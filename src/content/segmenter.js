@@ -96,8 +96,16 @@
     return false;
   }
 
+  /* 源语言：'en' 英译中（找拉丁字母），'zh' 中译英（找汉字） */
+  var SOURCE_LANG = 'en';
+  function setSourceLang(lang) {
+    SOURCE_LANG = lang === 'zh' ? 'zh' : 'en';
+  }
+
   function hasLetters(s) {
-    return /[A-Za-z]/.test(s);
+    return SOURCE_LANG === 'zh'
+      ? /[\u4e00-\u9fff\u3400-\u4dbf]/.test(s)
+      : /[A-Za-z]/.test(s);
   }
 
   function isMostlyChinese(s) {
@@ -123,6 +131,10 @@
       if (/^v?\d+(\.\d+)*([-+][\w.]+)?$/.test(w)) return true;
       if (w.indexOf('/') >= 0 || w.indexOf('\\') >= 0) return true;
       if (/^[A-Za-z0-9_$.-]+$/.test(w) && /[_$]|\.[A-Za-z]|[a-z][A-Z]/.test(w)) return true;
+    }
+    if (SOURCE_LANG === 'zh') {
+      if (!/[\u4e00-\u9fff]/.test(t)) return true;
+      return false;
     }
     if (!/[A-Za-z]{2,}/.test(t)) return true;
     return false;
@@ -407,6 +419,7 @@
     isBlockish: isBlockish,
     isVisible: isVisible,
     isMostlyChinese: isMostlyChinese,
+    setSourceLang: setSourceLang,
     resetCaches: resetCaches
   };
 })(typeof self !== 'undefined' ? self : globalThis);

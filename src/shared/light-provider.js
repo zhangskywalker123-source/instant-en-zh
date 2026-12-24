@@ -4,7 +4,7 @@
   async function hasOpus(){
     if(!vendorProbe)vendorProbe=(async()=>{
       try{
-        const response=await fetch(chrome.runtime.getURL('src/light/vendor/transformers.web.js'));
+        const response=await fetch(chrome.runtime.getURL('src/light/vendor/transformers.min.js'));
         if(response.body)await response.body.cancel().catch(()=>{});
         return response.ok;
       }catch{return false;}

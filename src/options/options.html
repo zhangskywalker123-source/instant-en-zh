@@ -10,8 +10,8 @@
 <div class="wrap">
 
   <header class="head">
-    <h1>即时英译中 <small>2.0.1</small></h1>
-    <p class="sub">本地术语词典、离线翻译和大模型协同工作。</p>
+    <h1>即时英译中 <small>3.0.0</small></h1>
+    <p class="sub">本地模型市场（浏览器内 WASM 推理）、术语词典、离线翻译与大模型服务协同工作。</p>
   </header>
 
   <section class="card">
@@ -36,11 +36,16 @@
     <h2>翻译引擎</h2>
     <p class="card-sub">选择翻译引擎，轻量模式首次启用后自动运行。</p>
 
-    <div class="engines">
+    <div class="engines" style="flex-wrap:wrap">
       <label class="engine" for="engineLight">
         <input type="radio" name="engine" id="engineLight" value="light">
-        <div class="engine-body"><div class="engine-title">轻量离线 <span class="tag">推荐</span></div>
-        <div class="engine-desc">一键配置，自动启动，不需要 API 密钥。</div></div>
+        <div class="engine-body"><div class="engine-title">轻量离线</div>
+        <div class="engine-desc">Chrome 内置翻译或 OPUS 组件，一键配置。</div></div>
+      </label>
+      <label class="engine" for="engineModel">
+        <input type="radio" name="engine" id="engineModel" value="model">
+        <div class="engine-body"><div class="engine-title">本地模型 <span class="tag">离线</span></div>
+        <div class="engine-desc">下方模型市场下载并启用，扩展内 WASM 推理，正文不出浏览器。</div></div>
       </label>
       <label class="engine" for="engineLocal">
         <input type="radio" name="engine" id="engineLocal" value="local">
@@ -133,6 +138,13 @@
       </div>
       <label class="switch"><input type="checkbox" id="fallbackToCloud"><span class="track"></span></label>
     </div>
+  </section>
+
+  <!-- 本地模型市场 -->
+  <section class="card" id="marketSection">
+    <h2>本地模型市场（浏览器内推理）</h2>
+    <p class="card-sub">模型权重经下载、大小与 SHA256 校验后存入浏览器 OPFS，由扩展内 WASM Worker 真实推理；同一时刻只运行一个模型，空闲自动卸载。不支持或未验证的候选模型会列出原因，不提供虚假安装按钮。</p>
+    <div id="marketRoot"><p class="empty">正在读取模型清单…</p></div>
   </section>
 
   <!-- 显示 -->
@@ -277,6 +289,8 @@
 <script src="../shared/config.js"></script>
 <script src="../shared/light-provider.js"></script>
 <script src="../light/runtime.js"></script>
+<script src="../models/protocol.js"></script>
 <script src="options.js"></script>
+<script src="market.js"></script>
 </body>
 </html>

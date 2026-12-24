@@ -105,9 +105,23 @@
   function refreshLightQuick(){
     const token=++lightStatusToken;
     const enabled=settings.engine==='light';
-    $('lightQuick').hidden=!enabled;
+    const isModel=settings.engine==='model';
+    $('lightQuick').hidden=!(enabled||isModel);
     $('btnLightQuick').hidden=true;
     lightSetupNeeded=false;
+    if(isModel){
+      $('lightQuickStatus').textContent='正在读取本地模型状态…';
+      chrome.runtime.sendMessage({type:MSG.MODEL_API,action:'status',payload:{}},r=>{
+        if(token!==lightStatusToken)return;
+        if(chrome.runtime.lastError||!r?.ok){$('lightQuickStatus').textContent='请在设置页检查本地模型状态。';return;}
+        const cur=(r.models||[]).filter(m=>m.is_current)[0];
+        const want=(r.models||[]).filter(m=>m.model_id===settings.modelId)[0];
+        if(cur){const m=cur.metrics||{}; $('lightQuickStatus').textContent='本地模型：'+cur.name+'（运行中'+(m.last_ms!=null?'，最近 '+m.last_ms+' ms':'')+'）';}
+        else if(want) $('lightQuickStatus').textContent='本地模型：'+want.name+'（已启用/空闲未加载，翻译时自动加载）';
+        else $('lightQuickStatus').textContent='尚未在设置页的模型市场下载并启用本地模型。';
+      });
+      return;
+    }
     if(!enabled)return;
     $('lightQuickStatus').textContent='正在检查轻量模式…';
     chrome.runtime.sendMessage({type:MSG.LIGHT_STATUS,provider:settings.lightProvider||'auto'},r=>{
@@ -237,7 +251,7 @@
     chrome.storage.sync.get(SETTINGS_KEY, function (res) {
       settings = Object.assign({}, DEFAULTS, (res && res[SETTINGS_KEY]) || {});
       $('enabled').checked = !!settings.enabled;
-      $('engine').value = ['light','local','cloud'].includes(settings.engine) ? settings.engine : 'light';
+      $('engine').value = ['light','model','local','cloud'].includes(settings.engine) ? settings.engine : 'light';
       $('displayMode').value = settings.displayMode === 'bilingual' ? 'bilingual' : 'replace';
 
       bind();

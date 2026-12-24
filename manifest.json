@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
   "name": "即时英译中",
-  "version": "2.0.2",
-  "description": "网页英译中：轻量离线翻译、自动检测本地大模型及云端 API。",
+  "version": "3.0.0",
+  "description": "网页翻译：模型市场（浏览器内 WASM 本地推理，英⇄中）、轻量离线、本地大模型服务与云端 API。",
   "permissions": [
     "storage",
+    "unlimitedStorage",
     "contextMenus",
     "activeTab",
     "scripting",

@@ -1,89 +1,81 @@
-# 即时英译中 v2.0.2（国内下载源验证版）
+# 即时英译中 v3.0.0
 
-Chrome Manifest V3 扩展。保留网页识别、站点术语词典、视口优先与动态内容翻译、中英对照、还原、右键菜单和快捷键。
+Chrome / Edge Manifest V3 扩展：网页英⇄中翻译。v3 新增**本地模型市场**——用户在设置页选择模型 → 下载 → 校验 → 自动初始化 → 真实推理自测 → 启用；权重存放在浏览器 OPFS，由扩展内置的 WASM 推理 Worker（Transformers.js 3.8.1 + onnxruntime-web，CPU 单线程 q8）在浏览器内部完成翻译，不安装 EXE、不需要 Python / Node.js / Ollama。
 
-## 三个独立引擎
+原有能力全部保留：三个独立引擎（Chrome 内置轻量翻译 / 本地大模型服务 / 云端 API）、GitHub 站点术语词典、视口优先与动态内容翻译、中英对照/仅替换、悬停原文、还原、右键菜单、快捷键、黑白名单、翻译缓存。
 
-- **轻量离线**：本交付包默认使用 Chrome Translator API（Chrome 138+，须确认浏览器和设备支持），首次点击「一键启用轻量翻译」自动检查、下载语言包、验证中文试译、启动后台会话并保存配置。之后翻译时按需自动启动，空闲释放内存。无需 Python、Ollama 或 API 密钥。语言包并未随 ZIP 附带。
-- **通用本地大模型**：支持 OpenAI 兼容接口（包括 Strata / llama.cpp / LM Studio 等）与 Ollama 原生接口。自动探测预设回环端口和用户配置地址，并读取接口报告的模型列表；不能枚举任意 Windows 进程及端口。Ollama 可读取 /api/ps 识别正在加载的模型。其它服务的 /v1/models 不一定代表模型已经载入内存。
-- **云端 API**：兼容 OpenAI 接口，正文会发送到所配置服务商，需要有效密钥。
+## 翻译引擎（四个独立引擎，互不冒充）
 
-## 安装
+| 引擎 | 说明 | 是否上传正文 |
+|---|---|---|
+| **本地模型**（新增） | 下方模型市场下载并启用。当前可用：OPUS-MT 英译中（en→zh）、OPUS-MT 中译英（zh→en），各约 244 MiB，ONNX int8 q8。 | 否（全部在浏览器内推理） |
+| 轻量离线 | Chrome 138+ 内置 Translator API 语言包（需一键启用）；若项目内附带 `models/` 与运行时也可走 OPUS 组件。界面会明确标识当前实际后端。 | 否 |
+| 通用本地大模型服务 | 自动探测 Ollama / Strata / llama.cpp / LM Studio 等本机 HTTP 服务（OpenAI 兼容或 Ollama 原生）。扩展不负责安装或启动这些服务。 | 否（发往本机服务） |
+| 云端 API | OpenAI 兼容接口，需要用户自己填写密钥；**仅在用户选择云端或显式开启回退时才发送正文**。 | 是（所配置服务商） |
 
-1. 解压 ZIP 到固定目录；直接修改的项目目录也可使用。
-2. Chrome 打开 chrome://extensions/，启用开发者模式，点「加载已解压的扩展程序」，选择含 manifest.json 的目录。
-3. 已加载 1.2.1 的用户可在原扩展卡片点击重新加载，网页刷新一次，既有网站名单和引擎配置保留。
-4. 点击扩展图标 → 全部设置 → 选择引擎。轻量模式初次使用时只需点击「一键启用轻量翻译」；如语言包下载失败或 API 不可用，改用本地/云端。
-5. 在目标网页点击「翻译本页」或 Alt+Shift+T；Alt+Shift+O 切换原文。
+## 安装（用户）
 
-## Strata / llama.cpp / Ollama 自动检测
+1. 解压 `dist/即时英译中_v3.0.0.zip` 到固定目录（或使用 GitHub 仓库源码目录）。
+2. Edge 打开 `edge://extensions/`（Chrome 为 `chrome://extensions/`），打开「开发人员模式」，点「加载解压缩的扩展」，选择含 `manifest.json` 的目录。
+3. 点击扩展图标 → 全部设置 → 引擎选「本地模型」→ 在「本地模型市场」卡片点 **下载并启用**。
+   扩展会自动：分块/断点续传下载（国内镜像 hf-mirror 优先，官方源兜底）→ 校验每个文件大小与 SHA-256 → 存入 OPFS → 初始化模型 → 用真实句子自测 → 通过后设为当前引擎。任一步失败都会显示原因并保留旧引擎/旧模型。
+4. 打开英文网页（或中文网页，配合中译英模型），点扩展图标「翻译本页」或按 `Alt+Shift+T`；`Alt+Shift+O` 在译文/原文间切换。
 
-默认端口：47831、47832、11434、1234、8080、8000、5001、7860、4891、15200。检测前启动本地推理服务，不需要重复启动模型。设置中点自动检测，选服务和模型即可。
+已安装模型在浏览器重启后仍保留；空闲卸载后下次翻译会自动从本地 OPFS 重新加载（默认空闲 120 秒卸载，可在设置 `modelIdleSeconds` 调整，0 为不自动卸载）。
 
-手动地址可填写：
-- http://127.0.0.1:47831/v1
-- http://127.0.0.1:47832/v1
-- http://127.0.0.1:11434
-- 自己的局域网地址和端口（仅明确填写后请求；不会扫描局域网）。
+## 模型市场与兼容性
 
-兼容接口默认不发送密钥；若服务启用了认证，填写可选本地 API 密钥。通过 /v1/models 及 /v1/chat/completions 调用。无可用模型时请在服务中加载或选择；自动检测不会调用操作系统命令启动模型。云端备用与轻量模式的备用策略分开，轻量默认不向云端发送正文。
+| 模型 | 方向 | 格式/量化 | 实际下载大小 | 许可证 | 状态 |
+|---|---|---|---|---|---|
+| `opus-mt-en-zh-q8` | en→zh | ONNX int8 (q8) | 255,907,815 B（约 244 MiB） | ONNX 仓库 CC-BY-4.0 / 上游 Apache-2.0 | ✅ 实机验证通过 |
+| `opus-mt-zh-en-q8` | zh→en | ONNX int8 (q8) | 255,908,371 B（约 244 MiB） | 同上 | ✅ 实机验证通过 |
+| `qingyi-mt-140m` | 声称多语 | CTranslate2（无 ONNX） | — | MIT | ❌ 当前浏览器不支持 |
+| `hy-mt3-1.8b-q4_k_m` | 声称多语 | GGUF Q4_K_M 1.35 GB | — | Apache-2.0 | ❌ 当前浏览器不支持 |
+| `hy-mt1.5-1.8b-q4_k_m` | 声称多语 | GGUF Q4_K_M 1.13 GB | — | 未明确声明（待复核） | ❌ 不支持 / 待审核 |
 
-## OPUS-MT 可选后端（尚未随本交付包集成）
+- 清单在 `src/models/catalog.json`：只声明数据文件（路径/大小/SHA-256/源 URL）与随包适配器 ID `transformers-js-marian`，不含任何远程脚本。远程清单默认禁用；`verifySignedCatalog` 已实现 Ed25519 验签，未配置固定公钥一律拒绝。
+- OPUS-MT 两个方向是**两个独立模型**，不是同一模型双向。详见 `docs/model-compatibility.md`。
+- 扩展内已随包分发 Transformers.js 3.8.1（Apache-2.0）与 onnxruntime-web（MIT），许可证文本在 `src/light/vendor/`。
 
-当前工作环境联网下载被限制，不能将 OPUS-MT INT8 权重和 Transformers.js / ONNX Runtime Web 打包。插件已预留真正的 OPUS-MT 推理适配代码，不含伪造译文或远程执行脚本。Chrome 原生翻译是独立、明确标示的临时后端，不是 OPUS-MT。
+## 开发与构建
 
-在具备 Node.js 和 npm/模型仓库网络的开发电脑运行：
-  powershell -ExecutionPolicy Bypass -File tools/install-opus-runtime.ps1
+```bash
+# 不需要构建步骤：源码即扩展。打包可加载 ZIP（manifest.json 位于 ZIP 根目录）：
+node tools/build-zip.cjs            # 输出 dist/即时英译中_v3.0.0.zip
 
-脚本默认从 npm 国内镜像安装固定版本 Transformers.js 3.8.1，并从 HF Mirror 下载固定提交的 q8 模型文件，包含模型配置、分词器、编码器和合并解码器；文件下载完成后才复制到项目。重新加载扩展，默认自动选择已检测到的 OPUS-MT 运行库，点击一键启用；也可在高级设置中手动选择。未打包运行库时隐藏 OPUS-MT 选项，不要求普通用户执行此脚本。运行库已预设 WASM q8；若模型未预先打包，首次需联网获取 onnx-community/opus-mt-en-zh 数据文件（编码器与合并解码器约 246 MB，不含分词等文件）。如自行准备模型文件，可按 models/onnx-community/opus-mt-en-zh/ 的 Hugging Face 仓库结构存放，运行时优先尝试本地文件。该准备脚本和 OPUS-MT 真实推理尚未经本机实测。
+# Node 静态/模拟测试
+node tools/test-v2.cjs
+node tools/test-routing.cjs
+node tools/test-light-setup.cjs
+node tools/test-v3-model.cjs
 
-上游模型：https://huggingface.co/Helsinki-NLP/opus-mt-en-zh （Apache-2.0）。
-ONNX 转换：https://huggingface.co/onnx-community/opus-mt-en-zh （仓库标注 CC-BY-4.0）。第三方组件实际打包时需保留许可证、版本锁和归属说明，并复核再分发条款。
+# 真实浏览器（CDP）实机测试：使用仍支持 --load-extension 的 Edge（Chrome 137+ 官方版已禁用该参数）
+python -m http.server 8765 --bind 127.0.0.1 --directory tools/fixtures &   # 夹具页面
+node tools/e2e-test.cjs basic
+node tools/e2e-test.cjs install opus-mt-en-zh-q8
+node tools/e2e-test.cjs translate opus-mt-en-zh-q8 en-zh
+node tools/e2e-test.cjs page opus-mt-en-zh-q8 en-zh
+node tools/e2e-test.cjs marketui
+```
 
-## 本次变更与测试
+更多文档：
+- `docs/audit-v2.0.2.md` 重构前审计与功能矩阵
+- `docs/architecture.md` 模块图 / 消息协议 / 状态机 / 风险
+- `docs/model-compatibility.md` 模型兼容性矩阵
+- `docs/test-report.md` 实机测试报告（通过 / 失败 / 未执行）
+- `docs/build-and-install.md` 构建、打包与安装说明
+- `docs/model-integration-guide.md` 后续新增模型接入指南
+- `docs/licenses.md` 依赖与许可证
+- `docs/rollback.md` 回滚到 v2.0.2 的方法
 
-- 三引擎独立调度、双协议本地服务探测、模型选择、凭据隔离。
-- 轻量翻译独立的显式回退策略、后台页面和标记/URL/邮箱保护。
-- 按引擎/模型/术语上下文隔离的 IndexedDB 译文缓存。
-- 取消/还原后丢弃过期翻译结果，恢复网页节点翻译状态。
-- 语法与静态结构校验；模拟 API 单元测试通过。
-- 尚未完成真实 Chrome 语言包下载、真实 Strata/Ollama 翻译与浏览器全流程联调。不能宣称所有真实后端通过；如 API 不可用，设置页会明确报错。
+## 已知限制
 
-开发测试（需要 Node.js，用户安装扩展不需要）：
-  node tools/test-v2.cjs
-  node tools/test-routing.cjs
-  node tools/test-light-setup.cjs
+- 未在真实 8GB 内存设备上实测（测试机 16GB），该验收项标记为「未执行」；OPUS-MT q8 在 8GB CPU-only 机器上的峰值内存与速度需实机复核。
+- OPUS-MT 140M 属小模型：短句较准确，长句/技术术语可能出现生硬直译（实测原文见测试报告）。
+- WASM 单线程推理约 100–200 字符/秒；切换模型需要数秒重新加载。
+- 页面关闭后的任务取消、Service Worker 休眠恢复为尽力而为：推理状态在 offscreen 宿主内，不随 SW 休眠丢失，但 SW 内存里的待发队列不持久化。
+- Chrome 官方稳定版（159 实测）已禁用命令行 `--load-extension`，自动化测试在 Edge（同 Chromium 内核）完成；Chrome 手动「加载已解压的扩展程序」不受影响。
 
-## v2.0.1 一键启用体验
+## 旧版本
 
-- 默认自动检测本地运行库，缺少 OPUS-MT 时自动选择 Chrome 英译中语言包；旧的不可用 OPUS-MT 配置不会卡住流程。
-- 仅显示当前选中的引擎设置。模型切换、备用策略及手动释放均折叠到高级设置。
-- 首次点击启用时先在可交互设置页下载，再由后台真实试译成功后保存启用状态。配置状态保存在当前浏览器，本地模型不随同步设置跨设备迁移。
-- 弹窗会提示尚未配置，点击可进入设置；完成一次配置后翻译时自动按需启动。
-- 新增一键配置与后台启动模拟测试，仍未在真实浏览器中验证语言包下载和推理。Chrome 不支持本地 Translator API 时不会伪装成功。
-
-## 国内下载源（v2.0.2）
-- 默认开发端运行库： https://registry.npmmirror.com/ 。备选： https://registry.npmjs.org/ 。
-- 默认模型来源： https://hf-mirror.com/onnx-community/opus-mt-en-zh ，固定版本 4dc37afc6deb160f4c9048260d48019ee497658e。
-- 官方备选： https://huggingface.co/onnx-community/opus-mt-en-zh 。
-- 魔搭原始模型页面： https://www.modelscope.cn/models/Helsinki-NLP/opus-mt-en-zh/summary 。此仓库未核实具备本扩展要求的完整 ONNX q8 文件，不作为直接下载后端。
-- 开发者准备完整离线包： powershell -ExecutionPolicy Bypass -File tools/install-opus-runtime.ps1
-- 仅打包运行库、由浏览器首次下载模型： powershell -ExecutionPolicy Bypass -File tools/install-opus-runtime.ps1 -SkipModel
-- 若国内镜像不可用，明确改用官方源： powershell -ExecutionPolicy Bypass -File tools/install-opus-runtime.ps1 -Source Official
-- 若运行库已安装，可在设置页高级设置选择 HF Mirror / 官方源 / 仅本地。切换下载源后点击「一键启用」；只有后台成功试译才保存启用状态。
-- 安装工具仅对解码器使用从上游公开的 SHA256 校验，其他文件仅做基本格式/尺寸检查；整体模型真实性和运行能力仍须验证。第三方包锁文件记录实际依赖。
-- 下载源连通性不由扩展保证；不能因镜像域名在中国大陆通常可访问而宣称已经下载成功。
-
-## 真实测试记录（2026-12-24）
-| 项目 | 实际结果 |
-|---|---|
-| npm 官方与 npmmirror 查询 | 失败：执行环境 npm only-if-cached，目标未缓存 |
-| Hugging Face / HF Mirror / 魔搭 HTTPS 请求 | 失败：环境代理 127.0.0.1:9 拒绝连接 |
-| 本机 Chrome 英中语言包 | 检测到 TranslateKit en_zh 文件；尚未验证真实推理 |
-| 扩展 Chrome 实机联调 | 未完成：Chrome 测试窗口连接超时 |
-| OPUS-MT 下载与 WASM 推理 | 未完成：运行库和模型未下载、未安装 |
-| 模拟测试 | test-v2 / test-routing / test-light-setup 通过（不等于真实推理） |
-| JS / PowerShell 语法 | 通过 |
-| 真实网页翻译与动态内容、还原 | 尚未实测 |
-
-真实验收步骤：在 Chrome 重新加载当前目录，进入扩展设置选轻量翻译、点击一键启用并确认试译实际中文。打开测试英文网页，执行翻译；检查页面正文、中英切换和还原，再断网刷新进行离线复测。OPUS-MT 的首次下载应采用未缓存的环境进行测试，不能将预置语言包误记为首次下载成功。若下载失败、后台未响应或页面段落未返回译文，当前版本显示失败而非绿色完成标志。
+v2.0.2 基线保存在 Git 标签 `v2.0.2-baseline`，原始 ZIP 仍在项目目录（`即时英译中_v2.0.0.zip` / `v2.0.1` / `v2.0.2-国内下载源验证版.zip`），目录备份在 `C:\ai项目文件包\网页实时英译中插件_回滚备份_v2.0.2\`。

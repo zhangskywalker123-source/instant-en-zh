@@ -38,7 +38,7 @@ ctx.fetch=async(url,opts)=>{
  assert.equal(R.splitLong('word '.repeat(400)).join(''),'word '.repeat(400));
  assert.equal(await R.chromeStatus(),'unavailable');
  const manifest=JSON.parse(fs.readFileSync('manifest.json','utf8'));
- assert.equal(manifest.version,'2.0.2');
+ assert.equal(manifest.version,'3.0.0');
  for(const c of manifest.content_scripts)for(const f of [...c.js,...c.css])assert(fs.existsSync(f),f);
  for(const f of [manifest.background.service_worker,manifest.action.default_popup,manifest.options_ui.page,...Object.values(manifest.icons)])assert(fs.existsSync(f),f);
  for(const part of ['options','popup']){

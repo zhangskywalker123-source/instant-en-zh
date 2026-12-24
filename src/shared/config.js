@@ -18,6 +18,11 @@
     lightProvider: 'auto',
     fallbackToCloud: false,
 
+    /* 本地模型市场（扩展内 WASM 推理） */
+    modelId: '',                /* 当前启用的本地模型 model_id */
+    direction: 'en-zh',         /* 'en-zh' 英译中 / 'zh-en' 中译英（与所选模型方向一致） */
+    modelIdleSeconds: 120,      /* 空闲自动卸载秒数；0 = 不自动卸载 */
+
     /* 本地 Ollama */
     localBaseUrl: 'http://127.0.0.1:11434',
     localModel: '',
@@ -67,7 +72,8 @@
     LIGHT_PREPARE: 'ut:lightPrepare',
     LIGHT_RELEASE: 'ut:lightRelease',
     CLEAR_CACHE: 'ut:clearCache',
-    CACHE_STATS: 'ut:cacheStats'
+    CACHE_STATS: 'ut:cacheStats',
+    MODEL_API: 'ut:modelApi'
   };
 
   var STORAGE_KEYS = {

@@ -64,10 +64,11 @@
   }
 
   function limits() {
+    var zhToEn = settings.direction === 'zh-en';
     return {
       minTextLength: settings.minTextLength,
       maxTextLength: settings.maxTextLength,
-      autoSkipChinese: settings.autoSkipChinese
+      autoSkipChinese: zhToEn ? false : settings.autoSkipChinese
     };
   }
 
@@ -293,7 +294,14 @@
         if (!contained) finalRoots.push(r);
       }
 
-      for (var k = 0; k < finalRoots.length; k++) scan(finalRoots[k]);
+      for (var k = 0; k < finalRoots.length; k++) {
+        var fr = finalRoots[k];
+        if (!fr || !fr.isConnected) continue;
+        /* SEG.collect 只遍历容器的子节点：动态新增的叶子元素本身不会被收集，
+           因此改扫它的父节点（已入队/已翻译的节点会被 __utQueued 跳过）。 */
+        if (fr !== document.body && fr.parentElement) fr = fr.parentElement;
+        scan(fr);
+      }
     }, 150);
   }
 
@@ -557,6 +565,7 @@
 
   function applySettings() {
     pack = DICT.getPack(host);
+    if (SEG.setSourceLang) SEG.setSourceLang(settings.direction === 'zh-en' ? 'zh' : 'en');
     R.configure(settings);
   }
 

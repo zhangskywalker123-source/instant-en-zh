@@ -20,7 +20,7 @@
     $('enabled').checked = !!s.enabled;
     $('autoTranslate').checked = !!s.autoTranslate;
 
-    $(s.engine === 'cloud' ? 'engineCloud' : s.engine === 'local' ? 'engineLocal' : 'engineLight').checked = true;
+    $(s.engine === 'cloud' ? 'engineCloud' : s.engine === 'local' ? 'engineLocal' : s.engine === 'model' ? 'engineModel' : 'engineLight').checked = true;
     $('localAutoDetect').checked = s.localAutoDetect !== false;
     $('localApiKey').value = s.localApiKey || '';
     $('lightFallback').value = s.lightFallback || 'none';
@@ -538,6 +538,15 @@
   }
 
   /* ================= 启动 ================= */
+
+  /* 模型市场等其它入口直接改 settings 时，同步到当前表单 */
+  try {
+    chrome.storage.onChanged.addListener(function (changes, area) {
+      if (area !== 'sync' || !changes[SETTINGS_KEY]) return;
+      settings = Object.assign({}, DEFAULTS, changes[SETTINGS_KEY].newValue || {});
+      fillForm(settings);
+    });
+  } catch (e) { /* ignore */ }
 
   chrome.storage.sync.get(SETTINGS_KEY, function (res) {
     settings = Object.assign({}, DEFAULTS, (res && res[SETTINGS_KEY]) || {});

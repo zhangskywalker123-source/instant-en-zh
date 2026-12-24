@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>代码评审指南</title>
+<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;line-height:1.6;padding:0 16px} code,pre{background:#f3f3f3;padding:2px 4px;border-radius:4px}</style>
+</head>
+<body>
+<article>
+  <h1>如何评审一次代码合并请求</h1>
+  <p>这个仓库包含 42 个文件，总大小为 256 MB。请打开合并请求查看代码差异，并在合并分支之前解决冲突。</p>
+  <p>软件工程中，提交记录保存一次修改，分支隔离开发工作，发行版把经过测试的版本交付给用户。</p>
+  <p>官方文档地址是 https://example.com/docs，如有问题也可以联系 support@example.com。</p>
+  <pre><code>function add(a, b) { return a + b; }</code></pre>
+  <h2>检查清单</h2>
+  <ul>
+    <li>确认合并请求的说明写清楚了修改动机和取舍。</li>
+    <li>验证单元测试覆盖了新增行为，并且持续集成已经通过。</li>
+    <li>接受补丁之前检查许可证和贡献者指南。</li>
+  </ul>
+  <p>评审完成后，请留下评论，批准这些修改，然后把分支合并到主干。</p>
+</article>
+</body>
+</html>
