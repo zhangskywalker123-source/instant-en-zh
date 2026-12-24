@@ -60,4 +60,4 @@ node tools/e2e-test.cjs marketui docs/options-market.png
 ## 4. 平台说明
 
 - 测试机：Windows，8 逻辑核心，`navigator.deviceMemory` 16GB，无独立 GPU 依赖（WASM CPU 单线程）。
-- Edge 159.0.4402.78 完成全部实机用例；Chrome 159 官方版因命令行参数 `--load-extension` 被移除无法自动化加载（手动加载解压扩展不受影响）。如需 Chrome 自动化，请安装 Chrome for Testing 并设置 `CHROME_PATH`。
+- Edge 159.0.4402.78 完成全部实机用例；Chrome 159.0.8154.113 上用 `Extensions.loadUnpacked` 加载扩展并以 `E2E_ATTACH_PORT=<调试端口>` 附加模式完成全部功能复测（结果见 `docs/test-report.md` §G）。`E2E_ATTACH_PORT` 模式不会启动/结束浏览器，需要先用 `--remote-debugging-port` 启动一个 Chrome/Edge 并加载扩展。Chrome 官方稳定版已移除 `--load-extension`，若要走命令行加载可改用 Chrome for Testing 并设置 `CHROME_PATH`。

@@ -1,0 +1,86 @@
+FEATURES_RESULT {
+ "bilingual": {
+  "status": {
+   "total": 11,
+   "done": 11,
+   "failed": 0
+  },
+  "dom": {
+   "trans": 11,
+   "origAttrs": 0,
+   "hasEnglish": true,
+   "hasChinese": true,
+   "sample": "How to Review a Pull Request\n如何审查拉力请求\n\nThis repository contains 42 files with a total size of 256 MB. Open the pull request to review the code diff and resolve merge conflicts before merging the branch.\n\n该存储库包含42个总大小为256 MB的文件。 打开拉动请求, 以便在合并分支之前审查代码 diff 并解决合并"
+  },
+  "afterRestore": {
+   "trans": 0,
+   "origAttrs": 0,
+   "hasEnglish": true
+  }
+ },
+ "toggleOriginal": {
+  "status": {
+   "total": 11,
+   "done": 11,
+   "failed": 0
+  },
+  "translated": "如何审查拉力请求\n\n该存储库包含42个总大小为256 MB的文件。 打开拉动请求, 以便在合并分支之前审查代码 diff 并解决合并冲突 。\n\n快速棕狐从懒狗上跳过 编译者则优化了程序的中间代表\n\n读取官方文件 https://example.com/docs 或接触 support@example.com 如果部署失败。\n\nfunction add(a, ",
+  "afterToggle1": "How to Review a Pull Request\n\nThis repository contains 42 files with a total size of 256 MB. Open the pull request to review the code diff and resolve merge conflicts before mergin",
+  "afterToggle2": "如何审查拉力请求\n\n该存储库包含42个总大小为256 MB的文件。 打开拉动请求, 以便在合并分支之前审查代码 diff 并解决合并冲突 。\n\n快速棕狐从懒狗上跳过 编译者则优化了程序的中间代表\n\n读取官方文件 https://example.com/docs 或接触 support@example.com 如果部署失败。\n\nfunction add(a, "
+ },
+ "popup": {
+  "title": "即时英译中",
+  "engine": "model",
+  "options": [
+   "light",
+   "model",
+   "local",
+   "cloud"
+  ],
+  "status": "当前不是网页，无法翻译。",
+  "host": "cndnkfkidgimepimkbhghhnmnlbjelpi",
+  "lightText": "本地模型：OPUS-MT 英译中（int8 q8）（运行中，最近 0 ms）",
+  "hasToggleBtn": true
+ },
+ "status": {
+  "catalog": "2026.12.24.1",
+  "session": {
+   "model_id": "opus-mt-en-zh-q8",
+   "loaded": true,
+   "load_ms": 5652,
+   "last_used_at": 1798119484951
+  },
+  "models": [
+   {
+    "id": "opus-mt-en-zh-q8",
+    "status": "running",
+    "installed": true
+   },
+   {
+    "id": "opus-mt-zh-en-q8",
+    "status": "idle_unloaded",
+    "installed": true
+   },
+   {
+    "id": "qingyi-mt-140m",
+    "status": "unsupported",
+    "installed": false
+   },
+   {
+    "id": "hy-mt3-1.8b-q4_k_m",
+    "status": "unsupported",
+    "installed": false
+   },
+   {
+    "id": "hy-mt1.5-1.8b-q4_k_m",
+    "status": "unsupported",
+    "installed": false
+   }
+  ],
+  "storage": {
+   "usage": 511889548,
+   "quota": 175080992908,
+   "persisted": false
+  }
+ }
+}

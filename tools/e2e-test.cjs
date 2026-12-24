@@ -28,12 +28,15 @@ const CHROME = process.env.CHROME_PATH || 'C:\\Program Files (x86)\\Microsoft\\E
 const PORT = Number(process.env.E2E_PORT || 9444);
 const PROFILE = process.env.E2E_PROFILE || path.join(os.tmpdir(), 'ut-e2e-profile-v3');
 const FIXTURE_PORT = Number(process.env.FIXTURE_PORT || 8765);
+/* E2E_ATTACH_PORT：连接一个已经启动并带 --remote-debugging-port 的 Chrome/Edge 实例（不新起浏览器、不结束它） */
+const ATTACH_PORT = process.env.E2E_ATTACH_PORT ? Number(process.env.E2E_ATTACH_PORT) : 0;
+const ACTIVE_PORT = ATTACH_PORT || PORT;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function httpJson(method, p) {
   return new Promise((resolve, reject) => {
-    const req = http.request({ host: '127.0.0.1', port: PORT, path: p, method }, (res) => {
+    const req = http.request({ host: '127.0.0.1', port: ACTIVE_PORT, path: p, method }, (res) => {
       let b = '';
       res.on('data', (d) => (b += d));
       res.on('end', () => { try { resolve(JSON.parse(b)); } catch (e) { resolve(b); } });
@@ -48,6 +51,17 @@ async function listTargets() {
 }
 
 async function launchBrowser() {
+  if (ATTACH_PORT) {
+    for (let i = 0; i < 40; i++) {
+      try {
+        const list = await listTargets();
+        const sw = list.find((t) => t.type === 'service_worker' && t.url.startsWith('chrome-extension://') && t.url.indexOf('/src/background/service-worker.js') > 0);
+        if (sw) return { proc: null, sw };
+      } catch (e) { /* retry */ }
+      await sleep(500);
+    }
+    throw new Error('已附加的浏览器里没有找到扩展 service worker');
+  }
   fs.mkdirSync(PROFILE, { recursive: true });
   const args = [
     '--remote-debugging-port=' + PORT,
@@ -370,8 +384,7 @@ async function main() {
     process.exitCode = 1;
   } finally {
     sw.close();
-    try { proc.kill(); } catch (e) {}
-    await sleep(1500);
+    if (proc) { try { proc.kill(); } catch (e) {} await sleep(1500); }
   }
 }
 

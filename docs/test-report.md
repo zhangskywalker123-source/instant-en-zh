@@ -9,7 +9,7 @@
 | 项 | 值 |
 |---|---|
 | 实机浏览器 | Microsoft Edge **159.0.4402.78**（Chromium 内核，`--load-extension` 仍可用） |
-| Chrome | 159.0.8154.113 已安装；官方稳定版已移除此命令行参数（实测 `--disable-extensions-except` 被忽略、扩展不加载），**未在 Chrome 内执行自动化**（见 §C） |
+| Chrome | 159.0.8154.113（官方稳定版禁止 `--load-extension` 命令行加载，已改用 `Extensions.loadUnpacked` + attach 模式完成实机复测，见 §G） |
 | 系统 | Windows 11 x64 |
 | 逻辑核心 / 内存（`navigator.hardwareConcurrency` / `deviceMemory`） | 8 核 / 16 GB（**不是 8GB 设备**） |
 | 跨源隔离 | `crossOriginIsolated = false` → WASM 单线程 |
@@ -147,3 +147,35 @@
 | E 旧功能回归 | 模拟全部通过 + 动态/恢复实机通过 | 0 | 真实 GitHub 页/云/本地服务/悬停/对照/快捷键 |
 
 **未通过（0 项）**；**未执行项**已在上文逐条列出，未用模拟结果替代。
+
+
+## G. Chrome 159 实机复测（2026-12-24 晚，补充）
+
+**安装方式说明（如实记录）**：按要求先用 computer-use 技能尝试在已打开的 Chrome 窗口里走 GUI 安装（chrome://extensions → 开发者模式 → 加载已解压的扩展程序）。当时 Windows 会话处于锁屏状态（顶层窗口出现「Windows 默认锁屏界面」，`gui_screenshot("screen")` 只能拿到锁屏壁纸），GUI Agent 的点击无法操作原生「选择文件夹」对话框（多次点击后未出现 #32770 对话框，Agent 还在桌面其它窗口误点/提前报 DONE，已立即停止并删除任务）。于是改为受控方案：启动一个独立 Chrome 窗口（`--remote-debugging-port=9333`，profile `chrome-test-profile`），用 DevTools 的 `Extensions.loadUnpacked("C:////ai项目文件包////网页实时英译中插件")` 加载本地目录（等价于界面「加载已解压的扩展程序」），并用 CDP 驱动同一 Chrome 进程、`tools/e2e-test.cjs` 的 `E2E_ATTACH_PORT=9333` 附加模式完成测试。证据：`docs/chrome-extensions-installed.png`（chrome://extensions 页面显示「即时英译中 3.0.0」已启用，无红色错误按钮，ID `cndnkfkidgimepimkbhghhnmnlbjelpi`）。
+
+> 限制：`Extensions.loadUnpacked` 安装的扩展是**会话级**的——关闭该 Chrome 窗口后扩展不再自动加载（重启后 chrome://extensions 列表只剩迅雷扩展），但该 profile 的 OPFS 模型数据仍在。日常 Chrome 的永久安装需要在解锁的桌面上手动点一次「加载已解压的扩展程序」选择项目目录（`chrome://extensions` → 开发者模式 → 加载已解压的扩展程序）。
+
+### G.1 功能测试（Chrome 159，日志见 `docs/test-logs/chrome-*.log`）
+
+| 用例 | 结果 | 实测数据 |
+|---|---|---|
+| 扩展加载 / SW / Worker 能力 | 通过 | `chrome-basic.log`：version 3.0.0，`adapter=transformers-js-marian`，`backend=onnxruntime-web/wasm`，`crossOriginIsolated=false`，8 逻辑核心 |
+| 安装 `opus-mt-en-zh-q8`（下载→SHA256→OPFS→加载→自测→启用） | 通过 | `chrome-install_en.log`：全流程 48,973 ms，加载 8,501 ms，自测 567 ms，输出「欢迎收看本页 这是本地翻译自我测试」 |
+| 安装 `opus-mt-zh-en-q8`（切换模型） | 通过 | `chrome-install_zh.log`：全流程 45,398 ms，加载 6,243 ms，自测 631 ms，输出 "Welcome to this page, which is self-measured by a local translation model." |
+| en→zh 抽样 5 句 | 通过 | `chrome-tr_en.log`：总 9,041 ms（首句含冷加载 6.3 s，其后 414–918 ms/句），URL/数字保留 |
+| zh→en 抽样 4 句 | 通过 | `chrome-tr_zh.log`：总 10,407 ms（首句含冷加载 8.4 s，其后 499–765 ms/句） |
+| 英文网页端到端（夹具 11 单元） | 通过 | `chrome-page_en.log`：11/11，0 失败；动态追加段落 7.08 s 自动译为「动态插入段落应自动翻译。」；还原成功；代码块/URL/邮箱保留 |
+| 中文网页端到端（夹具 9 单元） | 通过 | `chrome-page_zh.log`：9/9，0 失败；动态追加段落 7.08 s 译为英文；还原成功 |
+| 空闲卸载（idleSeconds=3） | 通过 | `chrome-idle.log`：6 s 后 `idle_unloaded`、`loaded=false` |
+| 模型市场 UI（设置页） | 通过 | `chrome-marketui.log` + `docs/options-market.png`：5 张卡片，两已装模型显示「空闲已卸载（按需自动重载）」，3 个候选显示「当前浏览器不支持 / 待审核」且按钮 disabled |
+| 站点白名单自动翻译 + 中英对照 | 通过 | `chrome-features.log`：`siteList=['127.0.0.1']` + `displayMode=bilingual`，打开网页后无需手动命令自动译出 11 个 `.ut-trans` 节点，英文原文保留；还原后 `.ut-trans` 数量归 0；截图 `docs/chrome-bilingual.png` |
+| 原文/译文切换（toggleOriginal 命令，同 Alt+Shift+O） | 通过 | `chrome-features.log`：译后中文 → 第一次切换回英文原文 → 第二次切回中文 |
+| 弹窗 UI | 通过 | `chrome-features.log` + `docs/chrome-popup.png`：标题「即时英译中」，引擎下拉值为 `model` 且含 `light/model/local/cloud` 四项，本地模型状态行显示「本地模型：OPUS-MT 英译中（int8 q8）（运行中…）」，翻译按钮存在 |
+| Chrome 重启后模型数据保留 | 通过 | 关闭 Chrome 再启动同一 profile 并重新加载扩展：两个模型仍为 `installed=true`（OPFS 488 MiB），无需重新下载；调用翻译成功返回「铬重新启动后, 已安装的模型仍然可以解译脱机 。」 |
+| 断网翻译 / 8GB 设备 / 真实 github.com 页面 | 未执行（Chrome） | 断网验证在 Edge 完成（§C）；8GB 设备仍缺测试机；Chrome 侧其余项目同 §F 未执行清单 |
+| 没有 Chrome 专属失败项 | — | 失败 0 |
+
+### G.2 已知小问题（Chrome 复测暴露）
+
+- 弹窗状态行显示「运行中，最近 0 ms」：`metrics.last_ms` 为空时格式化成了 0，应在无数据时显示「未测量」或隐藏耗时。
+- 电脑锁屏时 computer-use GUI 路径不可用（原生文件对话框无法操作）；如需 GUI 演示请在解锁桌面执行。

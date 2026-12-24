@@ -62,7 +62,7 @@ node tools/e2e-test.cjs marketui
 - `docs/audit-v2.0.2.md` 重构前审计与功能矩阵
 - `docs/architecture.md` 模块图 / 消息协议 / 状态机 / 风险
 - `docs/model-compatibility.md` 模型兼容性矩阵
-- `docs/test-report.md` 实机测试报告（通过 / 失败 / 未执行）
+- `docs/test-report.md` 实机测试报告（Edge + Chrome 159，通过 / 失败 / 未执行）
 - `docs/build-and-install.md` 构建、打包与安装说明
 - `docs/model-integration-guide.md` 后续新增模型接入指南
 - `docs/licenses.md` 依赖与许可证
@@ -74,7 +74,7 @@ node tools/e2e-test.cjs marketui
 - OPUS-MT 140M 属小模型：短句较准确，长句/技术术语可能出现生硬直译（实测原文见测试报告）。
 - WASM 单线程推理约 100–200 字符/秒；切换模型需要数秒重新加载。
 - 页面关闭后的任务取消、Service Worker 休眠恢复为尽力而为：推理状态在 offscreen 宿主内，不随 SW 休眠丢失，但 SW 内存里的待发队列不持久化。
-- Chrome 官方稳定版（159 实测）已禁用命令行 `--load-extension`，自动化测试在 Edge（同 Chromium 内核）完成；Chrome 手动「加载已解压的扩展程序」不受影响。
+- Chrome 官方稳定版（159 实测）已禁用命令行 `--load-extension`；自动化测试在 Edge 完成，并在 Chrome 159 上用 `Extensions.loadUnpacked` + CDP attach 完成实机复测（见 `docs/test-report.md` §G）。Chrome 手动「加载已解压的扩展程序」不受影响。
 
 ## 旧版本
 
