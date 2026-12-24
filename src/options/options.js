@@ -407,11 +407,17 @@
       const installed=await UT_LIGHT_PROVIDER.hasOpus();
       if(token!==statusToken)return;
       $('opusOption').hidden=!installed;$('opusOption').disabled=!installed;
+      $('opusSourceRow').hidden=!installed;
+      if(installed){
+        const record=await chrome.storage.local.get('ut_opus_source_v1');
+        if(token!==statusToken)return;
+        $('opusSource').value=['mirror','official','offline'].includes(record.ut_opus_source_v1)?record.ut_opus_source_v1:'mirror';
+      }
       const unavailableSelection=$('lightProvider').value==='opus'&&!installed;
       if(unavailableSelection)$('lightProvider').value='auto';
       availableLightProvider=UT_LIGHT_PROVIDER.choose($('lightProvider').value,installed);
       $('lightBackend').textContent='当前模型：'+UT_LIGHT_PROVIDER.label(availableLightProvider);
-      $('lightComponentNote').textContent=installed?'已检测到 OPUS-MT 运行库，可自动配置。':'此安装包未包含 OPUS-MT 运行库，自动使用 Chrome 本地语言包。';
+      $('lightComponentNote').textContent=installed?'检测到 OPUS-MT 运行库；实际下载及推理需试译验证。':'此安装包未包含 OPUS-MT 运行库，自动使用 Chrome 本地语言包。';
       let actual='available';
       if(availableLightProvider==='chrome')actual=await UT_LIGHT_RUNTIME.chromeStatus();
       const r=await runtimeMessage({type:MSG.LIGHT_STATUS,provider:availableLightProvider});
@@ -420,8 +426,11 @@
         lightState('error','暂不可用','当前浏览器不支持本地翻译，请更新 Chrome，或选择通用本地大模型。');
         btn.textContent='重新检测';return;
       }
-      if(r.ready||r.active){
-        lightState('ready',r.active?'已启动':'已配置',r.active?'后台模型已启动，可直接翻译网页。':'此前已完成配置，下次翻译时自动启动。若浏览器清除了语言包，再点击此按钮即可。');
+      if(r.active){
+        lightState('ready','已启动','后台模型已启动，可直接翻译网页。');
+        btn.textContent='重新检测并启动';
+      }else if(r.ready){
+        lightState('checking','曾通过试译','历史试译成功，但当前会话未运行；点击重新验证。');
         btn.textContent='重新检测并启动';
       }else{
         lightState('checking','待启用',unavailableSelection?'已自动替换不可用的 OPUS-MT 选项。点击一次即可配置并启动 Chrome 本地语言包。':'点击一次即可自动完成配置，首次下载可能需要几分钟。');
@@ -435,12 +444,17 @@
     lightBusy=true;++statusToken;
     const btn=$('btnLightSetup'),provider=availableLightProvider;
     btn.disabled=true;btn.textContent='正在自动配置…';
-    $('lightProvider').disabled=true;$('btnLightRelease').disabled=true;
+    $('lightProvider').disabled=true;$('btnLightRelease').disabled=true;$('opusSource').disabled=true;
     lightProgress();lightState('checking','初始化中','正在检查并初始化 '+UT_LIGHT_PROVIDER.label(provider)+'…');
     try{
       // Chrome may require the same user gesture to begin downloading its language pack.
-      const pending=UT_LIGHT_RUNTIME.translate(['Hello, welcome to this page.'],provider,'',n=>{
-        lightProgress(n);lightState('checking','下载中','首次下载模型 · '+Math.round(Math.max(0,Math.min(1,n))*100)+'%');
+      if(provider==='opus'){
+        await chrome.storage.local.set({ut_opus_source_v1:$('opusSource').value||'mirror'});
+        const released=await runtimeMessage({type:MSG.LIGHT_RELEASE});
+        if(released.busy)throw Error('后台正在翻译，请稍后重试');
+      }
+      const pending=UT_LIGHT_RUNTIME.translate(['Hello, welcome to this page.'],provider,'',(n,file)=>{
+        lightProgress(n);lightState('checking','下载中',(file?file+' · ':'语言包 · ')+Math.round(Math.max(0,Math.min(1,n))*100)+'%');
       });
       const r=await pending;
       if(!/[\u3400-\u9fff]/.test(r[0]||''))throw Error('试译没有返回中文，请重试。');
@@ -459,7 +473,7 @@
       btn.textContent='重试一键启用';
     }finally{
       await UT_LIGHT_RUNTIME.release();$('lightProgress').hidden=true;
-      $('lightProvider').disabled=false;$('btnLightRelease').disabled=false;btn.disabled=false;lightBusy=false;
+      $('lightProvider').disabled=false;$('btnLightRelease').disabled=false;$('opusSource').disabled=false;btn.disabled=false;lightBusy=false;
     }
   }
   async function releaseLight(){

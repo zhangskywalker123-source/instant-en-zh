@@ -1,4 +1,4 @@
-# 即时英译中 v2.0.1
+# 即时英译中 v2.0.2（国内下载源验证版）
 
 Chrome Manifest V3 扩展。保留网页识别、站点术语词典、视口优先与动态内容翻译、中英对照、还原、右键菜单和快捷键。
 
@@ -35,7 +35,7 @@ Chrome Manifest V3 扩展。保留网页识别、站点术语词典、视口优�
 在具备 Node.js 和 npm/模型仓库网络的开发电脑运行：
   powershell -ExecutionPolicy Bypass -File tools/install-opus-runtime.ps1
 
-脚本仅在项目中补齐本地运行库。重新加载扩展，默认自动选择已检测到的 OPUS-MT 运行库，点击一键启用；也可在高级设置中手动选择。未打包运行库时隐藏 OPUS-MT 选项，不要求普通用户执行此脚本。运行库已预设 WASM q8；首次需联网获取 onnx-community/opus-mt-en-zh 数据文件（编码器与合并解码器约 246 MB，不含分词等文件）。如自行准备模型文件，可按 models/onnx-community/opus-mt-en-zh/ 的 Hugging Face 仓库结构存放，运行时优先尝试本地文件。该准备脚本和 OPUS-MT 真实推理尚未经本机实测。
+脚本默认从 npm 国内镜像安装固定版本 Transformers.js 3.8.1，并从 HF Mirror 下载固定提交的 q8 模型文件，包含模型配置、分词器、编码器和合并解码器；文件下载完成后才复制到项目。重新加载扩展，默认自动选择已检测到的 OPUS-MT 运行库，点击一键启用；也可在高级设置中手动选择。未打包运行库时隐藏 OPUS-MT 选项，不要求普通用户执行此脚本。运行库已预设 WASM q8；若模型未预先打包，首次需联网获取 onnx-community/opus-mt-en-zh 数据文件（编码器与合并解码器约 246 MB，不含分词等文件）。如自行准备模型文件，可按 models/onnx-community/opus-mt-en-zh/ 的 Hugging Face 仓库结构存放，运行时优先尝试本地文件。该准备脚本和 OPUS-MT 真实推理尚未经本机实测。
 
 上游模型：https://huggingface.co/Helsinki-NLP/opus-mt-en-zh （Apache-2.0）。
 ONNX 转换：https://huggingface.co/onnx-community/opus-mt-en-zh （仓库标注 CC-BY-4.0）。第三方组件实际打包时需保留许可证、版本锁和归属说明，并复核再分发条款。
@@ -61,3 +61,29 @@ ONNX 转换：https://huggingface.co/onnx-community/opus-mt-en-zh （仓库标�
 - 首次点击启用时先在可交互设置页下载，再由后台真实试译成功后保存启用状态。配置状态保存在当前浏览器，本地模型不随同步设置跨设备迁移。
 - 弹窗会提示尚未配置，点击可进入设置；完成一次配置后翻译时自动按需启动。
 - 新增一键配置与后台启动模拟测试，仍未在真实浏览器中验证语言包下载和推理。Chrome 不支持本地 Translator API 时不会伪装成功。
+
+## 国内下载源（v2.0.2）
+- 默认开发端运行库： https://registry.npmmirror.com/ 。备选： https://registry.npmjs.org/ 。
+- 默认模型来源： https://hf-mirror.com/onnx-community/opus-mt-en-zh ，固定版本 4dc37afc6deb160f4c9048260d48019ee497658e。
+- 官方备选： https://huggingface.co/onnx-community/opus-mt-en-zh 。
+- 魔搭原始模型页面： https://www.modelscope.cn/models/Helsinki-NLP/opus-mt-en-zh/summary 。此仓库未核实具备本扩展要求的完整 ONNX q8 文件，不作为直接下载后端。
+- 开发者准备完整离线包： powershell -ExecutionPolicy Bypass -File tools/install-opus-runtime.ps1
+- 仅打包运行库、由浏览器首次下载模型： powershell -ExecutionPolicy Bypass -File tools/install-opus-runtime.ps1 -SkipModel
+- 若国内镜像不可用，明确改用官方源： powershell -ExecutionPolicy Bypass -File tools/install-opus-runtime.ps1 -Source Official
+- 若运行库已安装，可在设置页高级设置选择 HF Mirror / 官方源 / 仅本地。切换下载源后点击「一键启用」；只有后台成功试译才保存启用状态。
+- 安装工具仅对解码器使用从上游公开的 SHA256 校验，其他文件仅做基本格式/尺寸检查；整体模型真实性和运行能力仍须验证。第三方包锁文件记录实际依赖。
+- 下载源连通性不由扩展保证；不能因镜像域名在中国大陆通常可访问而宣称已经下载成功。
+
+## 真实测试记录（2026-12-24）
+| 项目 | 实际结果 |
+|---|---|
+| npm 官方与 npmmirror 查询 | 失败：执行环境 npm only-if-cached，目标未缓存 |
+| Hugging Face / HF Mirror / 魔搭 HTTPS 请求 | 失败：环境代理 127.0.0.1:9 拒绝连接 |
+| 本机 Chrome 英中语言包 | 检测到 TranslateKit en_zh 文件；尚未验证真实推理 |
+| 扩展 Chrome 实机联调 | 未完成：Chrome 测试窗口连接超时 |
+| OPUS-MT 下载与 WASM 推理 | 未完成：运行库和模型未下载、未安装 |
+| 模拟测试 | test-v2 / test-routing / test-light-setup 通过（不等于真实推理） |
+| JS / PowerShell 语法 | 通过 |
+| 真实网页翻译与动态内容、还原 | 尚未实测 |
+
+真实验收步骤：在 Chrome 重新加载当前目录，进入扩展设置选轻量翻译、点击一键启用并确认试译实际中文。打开测试英文网页，执行翻译；检查页面正文、中英切换和还原，再断网刷新进行离线复测。OPUS-MT 的首次下载应采用未缓存的环境进行测试，不能将预置语言包误记为首次下载成功。若下载失败、后台未响应或页面段落未返回译文，当前版本显示失败而非绿色完成标志。

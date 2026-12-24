@@ -14,11 +14,14 @@
      catch{throw Error('OPUS-MT 运行库未安装；请使用 Chrome 轻量翻译或安装 OPUS-MT 组件。');}
      lib.env.allowLocalModels=true;
      lib.env.localModelPath=chrome.runtime.getURL('models/');
-     lib.env.allowRemoteModels=true;
+     const {ut_opus_source_v1:source='mirror'}=await chrome.storage.local.get('ut_opus_source_v1');
+     lib.env.allowRemoteModels=source!=='offline';
+     lib.env.remoteHost=source==='official'?'https://huggingface.co/':'https://hf-mirror.com/';
+     lib.env.remotePathTemplate='{model}/resolve/{revision}/{file}';
      lib.env.useBrowserCache=true;
      lib.env.backends.onnx.wasm.wasmPaths=chrome.runtime.getURL('src/light/vendor/');
      lib.env.backends.onnx.wasm.numThreads=1;
-     const pipe=await lib.pipeline('translation','onnx-community/opus-mt-en-zh',{device:'wasm',dtype:'q8',progress_callback:x=>{if(progress&&Number.isFinite(x.progress))progress(x.progress/100);}});
+     const pipe=await lib.pipeline('translation','onnx-community/opus-mt-en-zh',{device:'wasm',dtype:'q8',revision:'4dc37afc6deb160f4c9048260d48019ee497658e',progress_callback:x=>{if(progress&&Number.isFinite(x.progress))progress(x.progress/100,x.file);}});
      return {translate:async text=>{const output=await pipe(text,{max_new_tokens:512});return output[0].translation_text;},destroy:()=>pipe.dispose()};
    }
    if(!('Translator' in root))throw Error('当前浏览器不支持 Chrome 本地翻译 API，请使用 Chrome 138+ 或本地大模型。');
@@ -26,7 +29,7 @@
  }
  async function get(provider,progress){
    if(!sessions.has(provider)){
-     const task=make(provider,progress).then(session=>{readyProviders.add(provider);return session;}).catch(e=>{sessions.delete(provider);readyProviders.delete(provider);throw e;});
+     const task=make(provider,progress).catch(e=>{sessions.delete(provider);readyProviders.delete(provider);throw e;});
      sessions.set(provider,task);
    }
    return sessions.get(provider);
@@ -73,7 +76,10 @@
  }
  async function translate(texts,provider,glossary,progress){
    const session=await get(provider,progress),out=[];
-   for(const t of texts)out.push(await translateOne(t,session,glossary));
+   try{
+     for(const t of texts)out.push(await translateOne(t,session,glossary));
+     if(out.some((t,i)=>/[\u3400-\u9fff]/.test(t)&&t!==texts[i]))readyProviders.add(provider);
+   }catch(e){readyProviders.delete(provider);throw e;}
    return out;
  }
  root.UT_LIGHT_RUNTIME={get,release,translate,translateOne,splitLong,chromeStatus,activeProviders:()=>Array.from(readyProviders)};

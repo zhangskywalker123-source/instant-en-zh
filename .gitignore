@@ -1,8 +1,3 @@
-node_modules/
 *.zip
-*.crx
-*.pem
+node_modules/
 models/
-dist/
-.DS_Store
-Thumbs.db

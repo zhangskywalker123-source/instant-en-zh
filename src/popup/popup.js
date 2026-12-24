@@ -92,8 +92,10 @@
       var total = resp.total || 0;
       if (pending) {
         setStatus('正在翻译… 已完成 <b>' + done + '</b> / <b>' + total + '</b> 段。');
+      } else if (resp.failed) {
+        setStatus('本页已翻译 <b>' + done + '</b> 段，<b>' + resp.failed + '</b> 段失败或未产生译文。还原后重试。', true);
       } else if (total) {
-        setStatus('本页已处理 <b>' + total + '</b> 段内容。');
+        setStatus('本页已翻译 <b>' + done + '</b> 段内容。');
       } else {
         setStatus('本页没有需要翻译的英文内容。');
       }
@@ -116,7 +118,7 @@
         return;
       }
       if(r.ready||r.active){
-        $('lightQuickStatus').textContent=r.active?'轻量模型已启动':'轻量翻译已配置 · 按需自动启动';
+        $('lightQuickStatus').textContent=r.active?'轻量模型已启动':'此前试译通过 · 当前未运行，将按需启动';
       }else{
         lightSetupNeeded=true;
         $('lightQuickStatus').textContent='首次使用需配置本地语言包（仅一次）。';

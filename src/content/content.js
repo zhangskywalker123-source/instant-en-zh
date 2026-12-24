@@ -41,6 +41,7 @@
   var active = false;
   var totalUnits = 0;
   var doneUnits = 0;
+  var failedUnits = 0;
   var errorShown = false;
   var currentUrl = location.href;
   var floatBall = null;
@@ -121,7 +122,7 @@
     if (!active) return;
     if (inflight > 0) return;
     if (!queue.length) {
-      if (totalUnits > 0 && doneUnits >= totalUnits) reportProgress(true);
+      if (totalUnits > 0 && doneUnits + failedUnits >= totalUnits) reportProgress(true);
       return;
     }
 
@@ -138,17 +139,18 @@
 
     requestTranslation(texts).then(function (resp) {
       if(thisGeneration!==generation)return;
-      if (resp && resp.error) throw new Error(resp.error);
-      var list = (resp && resp.translations) || [];
+      if (!resp || resp.error) throw new Error(resp?.error || '翻译后台未响应');
+      var list = resp.translations;
+      if (!Array.isArray(list) || list.length !== batch.length || list.some(t=>typeof t!=='string'||!t.trim())) throw new Error('翻译后台未返回完整结果');
       for (var i = 0; i < batch.length; i++) {
         var t = list[i];
-        if (typeof t === 'string' && t.trim()) {
-          R.commit(batch[i], t);
+        if (t.trim() !== texts[i].trim() && R.commit(batch[i], t)) {
+          doneUnits++;
         } else {
           R.markSkipped(batch[i]);
+          failedUnits++;
         }
         if(!batch[i].isAttr)batch[i].host.__utQueued=false;
-        doneUnits++;
       }
       errorShown = false;
     }).catch(function (err) {
@@ -168,7 +170,7 @@
         } else {
           R.markSkipped(item);
           if(!item.isAttr)item.host.__utQueued=false;
-          doneUnits++;
+            failedUnits++;
         }
       }
       if (!errorShown) {
@@ -182,7 +184,7 @@
       R.markOriginals();
       reportProgress();
       if (queue.length) schedulePump(40);
-      else if (doneUnits >= totalUnits) reportProgress(true);
+      else if (doneUnits + failedUnits >= totalUnits) reportProgress(true);
     });
   }
 
@@ -190,6 +192,7 @@
     send({
       type: MSG.PAGE_PROGRESS,
       done: doneUnits,
+      failed: failedUnits,
       total: totalUnits,
       finished: !!finished
     });
@@ -484,6 +487,7 @@
     active = true;
     totalUnits = 0;
     doneUnits = 0;
+    failedUnits = 0;
     queue = [];
     errorShown = false;
     pendingScanRoots = [];
@@ -507,6 +511,7 @@
     inflight = 0;
     totalUnits = 0;
     doneUnits = 0;
+    failedUnits = 0;
 
     teardownObserver();
     SEG.resetCaches();
@@ -603,8 +608,9 @@
             ok: true,
             active: active,
             done: doneUnits,
+              failed: failedUnits,
             total: totalUnits,
-            queued: queue.length,
+              queued: queue.length + inflight,
             inSiteList: UT.listMatches(host, settings.siteList),
             blocked: UT.listMatches(host, settings.blockedList),
             host: host,

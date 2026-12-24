@@ -630,7 +630,7 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
     if (!texts.length) { sendResponse({ translations: [] }); return; }
 
     getSettings().then(function (s) {
-      if (!s.enabled) { sendResponse({ translations: texts.slice() }); return; }
+        if (!s.enabled) { sendResponse({ error: '翻译已禁用' }); return; }
       return enqueue(function () { return translateTexts(texts, s, msg.glossary || ''); })
         .then(function (translations) { sendResponse({ translations: translations }); })
         .catch(function (err) {
@@ -645,7 +645,9 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
 
   if (msg.type === MSG.PAGE_PROGRESS) {
     if (!senderTabId) { sendResponse({ ok: false }); return; }
-    if (msg.finished) {
+      if (msg.finished && msg.failed) {
+        setBadge(senderTabId, '!', '#b42318');
+      } else if (msg.finished) {
       setBadge(senderTabId, '✓', '#1a7f37');
       clearBadgeLater(senderTabId, 2600);
     } else if (msg.total) {

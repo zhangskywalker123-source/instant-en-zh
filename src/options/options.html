@@ -73,7 +73,7 @@
           <label class="fld"><span>轻量后端</span><select id="lightProvider"><option value="auto">自动选择（推荐）</option><option value="chrome">Chrome 本地翻译</option><option value="opus" id="opusOption" hidden disabled>OPUS-MT INT8</option></select></label>
           <label class="fld"><span>离线翻译失败时</span><select id="lightFallback"><option value="none">保留原文（不联网）</option><option value="local">本地大模型</option><option value="cloud">云端 API（正文外发）</option></select></label>
         </div>
-        <p class="mini" id="lightComponentNote">自动检测本机可用组件。</p>
+        <label class="fld" id="opusSourceRow" hidden><span>OPUS-MT 模型下载源</span><select id="opusSource"><option value="mirror">HF Mirror（国内优先，连通性待验证）</option><option value="official">Hugging Face 官方</option><option value="offline">仅本地模型文件 / 缓存</option></select></label><p class="mini" id="lightComponentNote">自动检测本机可用组件。</p>
         <button class="btn" type="button" id="btnLightRelease">释放模型内存</button>
       </details>
     </div>
