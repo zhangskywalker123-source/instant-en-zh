@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>即时英译中</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --soft: #f6f8fa;
+      --border: #d0d7de;
+      --text: #1f2328;
+      --muted: #656d76;
+      --accent: #1f6feb;
+      --success: #1a7f37;
+      --danger: #cf222e;
+      --track: #d0d7de;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #161b22;
+        --soft: #21262d;
+        --border: #30363d;
+        --text: #e6edf3;
+        --muted: #8b949e;
+        --accent: #2f81f7;
+        --success: #3fb950;
+        --danger: #f85149;
+        --track: #30363d;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      width: 322px;
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Helvetica, Arial, sans-serif;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 11px 14px; border-bottom: 1px solid var(--border);
+    }
+    .head-title { font-weight: 600; font-size: 13.5px; display: flex; align-items: center; gap: 7px; }
+    .logo {
+      width: 16px; height: 16px; border-radius: 4px; background: var(--accent);
+      display: inline-flex; align-items: center; justify-content: center;
+      color: #fff; font-size: 10px; font-weight: 700;
+    }
+
+    .switch { position: relative; flex: none; }
+    .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+    .switch .track {
+      display: block; width: 38px; height: 21px; border-radius: 999px;
+      background: var(--track); transition: background .16s ease; cursor: pointer; position: relative;
+    }
+    .switch .track::after {
+      content: ""; position: absolute; top: 3px; left: 3px; width: 15px; height: 15px;
+      border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.18);
+      transition: transform .16s ease;
+    }
+    .switch input:checked + .track { background: var(--accent); }
+    .switch input:checked + .track::after { transform: translateX(17px); }
+
+    .body { padding: 12px 14px 14px; }
+    .lbl { font-size: 11.5px; font-weight: 500; color: var(--muted); margin-bottom: 5px; }
+    .gap { height: 12px; }
+
+    .status {
+      padding: 9px 12px; border-radius: 8px; background: var(--soft);
+      color: var(--muted); font-size: 12px; margin-bottom: 11px;
+    }
+    .status b { color: var(--text); font-weight: 600; }
+    .status.warn { color: var(--danger); }
+
+    .actions { display: flex; gap: 8px; margin-bottom: 13px; }
+    button {
+      flex: 1; padding: 8px 10px; border: 1px solid var(--border); border-radius: 7px;
+      background: var(--bg); color: var(--text); font-family: inherit; font-size: 12.5px;
+      font-weight: 500; cursor: pointer; transition: background .15s ease, border-color .15s ease;
+    }
+    button:hover:not(:disabled) { background: var(--soft); }
+    button:disabled { opacity: .45; cursor: default; }
+    .primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .primary:hover:not(:disabled) { filter: brightness(1.08); }
+
+    select {
+      width: 100%; padding: 6px 10px; border: 1px solid var(--border); border-radius: 7px;
+      background: var(--bg); color: var(--text); font-family: inherit; font-size: 12.5px;
+    }
+    select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(31,111,235,.16); }
+
+    .sitebox {
+      border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px;
+      margin-bottom: 12px;
+    }
+    .site-host { font-size: 12px; font-weight: 600; margin-bottom: 7px; word-break: break-all; }
+    .site-row { display: flex; align-items: center; justify-content: space-between; padding: 4px 0; }
+    .site-row span { font-size: 12.5px; }
+    .site-row .switch .track { width: 34px; height: 19px; }
+    .site-row .switch .track::after { width: 13px; height: 13px; top: 3px; left: 3px; }
+    .site-row .switch input:checked + .track::after { transform: translateX(15px); }
+
+    .foot {
+      display: flex; gap: 8px; padding-top: 11px; border-top: 1px solid var(--border);
+    }
+    .hint { margin-top: 9px; font-size: 11px; color: var(--muted); text-align: center; }
+    .kbd {
+      display: inline-block; padding: 0 5px; border: 1px solid var(--border);
+      border-bottom-width: 2px; border-radius: 4px; font-size: 10.5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="head">
+    <span class="head-title"><span class="logo">译</span>即时英译中</span>
+    <label class="switch">
+      <input type="checkbox" id="enabled">
+      <span class="track"></span>
+    </label>
+  </div>
+
+  <div class="body">
+    <div class="status" id="status">正在读取页面状态…</div>
+
+    <div class="actions">
+      <button class="primary" id="btnToggle">翻译本页</button>
+      <button id="btnOriginal" disabled>看原文</button>
+    </div>
+
+    <div class="sitebox">
+      <div class="site-host" id="siteHost">—</div>
+      <div class="site-row">
+        <span>打开时自动翻译</span>
+        <label class="switch"><input type="checkbox" id="siteAuto"><span class="track"></span></label>
+      </div>
+      <div class="site-row">
+        <span>永不自动翻译</span>
+        <label class="switch"><input type="checkbox" id="siteBlock"><span class="track"></span></label>
+      </div>
+    </div>
+
+    <div class="lbl">翻译引擎</div>
+    <select id="engine">
+      <option value="light">轻量离线翻译</option>
+              <option value="local">通用本地大模型</option>
+      <option value="cloud">云端 API</option>
+    </select>
+
+    <div id="lightQuick" hidden style="margin-top:8px">
+      <div class="hint" id="lightQuickStatus">正在检查轻量模型…</div>
+      <button id="btnLightQuick" style="width:100%;margin-top:5px" hidden>一键配置轻量翻译</button>
+    </div>
+    <div class="gap"></div>
+
+    <div class="lbl">显示方式</div>
+    <select id="displayMode">
+      <option value="replace">纯中文替换（原文悬停可看）</option>
+      <option value="bilingual">中英对照（原文保留）</option>
+    </select>
+
+    <div class="foot">
+      <button id="btnOptions">全部设置</button>
+      <button id="btnShortcuts">快捷键</button>
+    </div>
+
+    <div class="hint">
+      快捷键 <span class="kbd">Alt</span>+<span class="kbd">Shift</span>+<span class="kbd">T</span> 翻译/还原
+    </div>
+  </div>
+
+  <script src="../shared/config.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

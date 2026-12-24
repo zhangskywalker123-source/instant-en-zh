@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>即时英译中 — 设置</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="head">
+    <h1>即时英译中 <small>2.0.1</small></h1>
+    <p class="sub">本地术语词典、离线翻译和大模型协同工作。</p>
+  </header>
+
+  <section class="card">
+    <div class="row">
+      <div class="row-text">
+        <div class="label">启用</div>
+        <div class="hint">关闭后所有页面立即还原成英文，不留痕迹。</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="enabled"><span class="track"></span></label>
+    </div>
+    <div class="row">
+      <div class="row-text">
+        <div class="label">在名单内的网站自动翻译</div>
+        <div class="hint">下方「自动翻译的网站」列表里的站点，打开就翻。其他站点需要你手动触发。</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="autoTranslate"><span class="track"></span></label>
+    </div>
+  </section>
+
+  <!-- 引擎 -->
+  <section class="card">
+    <h2>翻译引擎</h2>
+    <p class="card-sub">选择翻译引擎，轻量模式首次启用后自动运行。</p>
+
+    <div class="engines">
+      <label class="engine" for="engineLight">
+        <input type="radio" name="engine" id="engineLight" value="light">
+        <div class="engine-body"><div class="engine-title">轻量离线 <span class="tag">推荐</span></div>
+        <div class="engine-desc">一键配置，自动启动，不需要 API 密钥。</div></div>
+      </label>
+      <label class="engine" for="engineLocal">
+        <input type="radio" name="engine" id="engineLocal" value="local">
+        <div class="engine-body">
+          <div class="engine-title">通用本地大模型</div>
+          <div class="engine-desc">自动检测 Strata、llama.cpp、Ollama、LM Studio 等服务。</div>
+        </div>
+      </label>
+      <label class="engine" for="engineCloud">
+        <input type="radio" name="engine" id="engineCloud" value="cloud">
+        <div class="engine-body">
+          <div class="engine-title">云端 API <span class="tag tag-alt">最快</span></div>
+          <div class="engine-desc">正文会发送到你配置的服务商。</div>
+        </div>
+      </label>
+    </div>
+
+    <div class="sub-card light-card" id="lightCard">
+      <div class="light-head">
+        <div><h3>轻量离线翻译</h3><p class="mini" id="lightBackend">正在检测可用模型…</p></div>
+        <span class="light-state" id="lightState" data-state="checking">检测中</span>
+      </div>
+      <p class="light-description">首次启用自动完成模型检查、下载、试译和启动，之后无需手动配置。</p>
+      <div class="actions light-actions"><button class="btn btn-primary" type="button" id="btnLightSetup" disabled>一键启用轻量翻译</button></div>
+      <progress id="lightProgress" max="100" hidden></progress>
+      <div class="result" id="lightResult" aria-live="polite">正在检查本机翻译组件…</div>
+      <details class="light-advanced">
+        <summary>高级设置</summary>
+        <div class="grid">
+          <label class="fld"><span>轻量后端</span><select id="lightProvider"><option value="auto">自动选择（推荐）</option><option value="chrome">Chrome 本地翻译</option><option value="opus" id="opusOption" hidden disabled>OPUS-MT INT8</option></select></label>
+          <label class="fld"><span>离线翻译失败时</span><select id="lightFallback"><option value="none">保留原文（不联网）</option><option value="local">本地大模型</option><option value="cloud">云端 API（正文外发）</option></select></label>
+        </div>
+        <p class="mini" id="lightComponentNote">自动检测本机可用组件。</p>
+        <button class="btn" type="button" id="btnLightRelease">释放模型内存</button>
+      </details>
+    </div>
+    <div class="sub-card" id="localCard">
+      <h3>通用本地大模型</h3>
+      <p class="mini">仅探测预设本机端口和手动填写的服务地址，不扫描局域网。</p>
+      <div class="actions"><button class="btn" type="button" id="btnDiscover">自动检测服务</button><select id="discoveredServices" aria-label="检测到的服务"><option value="">请选择检测到的服务</option></select></div>
+      <label class="fld"><span><input type="checkbox" id="localAutoDetect"> 未连接时自动探测本机</span></label>
+      <div class="grid">
+        <label class="fld">
+          <span>服务地址</span>
+          <input type="text" id="localBaseUrl" placeholder="http://127.0.0.1:11434" spellcheck="false">
+        </label>
+        <label class="fld">
+          <span>模型名称</span>
+          <div class="inline">
+            <input type="text" id="localModel" list="modelList" placeholder="qwen3:14b" spellcheck="false" autocomplete="off">
+            <datalist id="modelList"></datalist>
+            <button type="button" class="btn" id="btnRefreshModels">读取本机模型</button>
+          </div>
+        </label>
+      </div>
+      <label class="fld"><span>本地 API 密钥（可选）</span><input type="password" id="localApiKey" autocomplete="off"></label>
+      <div class="actions">
+        <button type="button" class="btn" id="btnTestLocal">测试本地连接</button>
+        <span class="result" id="localResult"></span>
+      </div>
+    </div>
+
+    <div class="sub-card" id="cloudCard">
+      <h3>云端 API（OpenAI 兼容）</h3>
+      <p class="mini">DeepSeek、Kimi、通义、智谱、SiliconFlow 等任何兼容 OpenAI 接口的服务都能用。</p>
+      <div class="grid">
+        <label class="fld">
+          <span>接口地址</span>
+          <input type="text" id="cloudBaseUrl" placeholder="https://api.deepseek.com/v1" spellcheck="false">
+        </label>
+        <label class="fld">
+          <span>模型名称</span>
+          <input type="text" id="cloudModel" placeholder="deepseek-v4-flash" spellcheck="false" autocomplete="off">
+        </label>
+        <label class="fld fld-wide">
+          <span>API 密钥</span>
+          <input type="password" id="cloudApiKey" placeholder="sk-..." spellcheck="false" autocomplete="off">
+        </label>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn" id="btnTestCloud">测试云端连接</button>
+        <span class="result" id="cloudResult"></span>
+      </div>
+    </div>
+
+    <div class="row" id="backupRow" style="margin-top:14px">
+      <div class="row-text">
+        <div class="label">主引擎失败时自动切换备用引擎</div>
+        <div class="hint">仅作用于本地大模型与云端 API。开启后本地大模型失败可能将正文发送给云端；轻量模式使用独立备用策略。</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="fallbackToCloud"><span class="track"></span></label>
+    </div>
+  </section>
+
+  <!-- 显示 -->
+  <section class="card">
+    <h2>显示方式</h2>
+    <div class="choices">
+      <label class="choice" for="modeReplace">
+        <input type="radio" name="displayMode" id="modeReplace" value="replace">
+        <div class="choice-body">
+          <div class="choice-title">纯中文替换</div>
+          <div class="choice-desc">页面上只留中文，最清爽。鼠标停在译文上可看英文原句，随时可一键还原。</div>
+        </div>
+      </label>
+      <label class="choice" for="modeBilingual">
+        <input type="radio" name="displayMode" id="modeBilingual" value="bilingual">
+        <div class="choice-body">
+          <div class="choice-title">中英对照</div>
+          <div class="choice-desc">原文保留，译文以蓝色竖线标在下方。适合需要核对原文或想顺带学英语的场景。</div>
+        </div>
+      </label>
+    </div>
+
+    <div class="row" style="margin-top:6px">
+      <div class="row-text">
+        <div class="label">鼠标悬停显示英文原句</div>
+        <div class="hint">仅「纯中文替换」模式有效。译文看不懂时停一下就能对照。</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="showOriginalOnHover"><span class="track"></span></label>
+    </div>
+    <div class="row">
+      <div class="row-text">
+        <div class="label">页面右下角显示悬浮球</div>
+        <div class="hint">可拖动，点一下翻译或还原，位置会记住。不想看到就关掉。</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="floatBall"><span class="track"></span></label>
+    </div>
+  </section>
+
+  <!-- 站点管理 -->
+  <section class="card">
+    <h2>自动翻译的网站</h2>
+    <p class="card-sub">名单里的站点打开就自动翻译，省得每次手动点。</p>
+
+    <div class="addbox">
+      <input type="text" id="siteInput" placeholder="输入域名，例如 stackoverflow.com" spellcheck="false" autocomplete="off">
+      <button type="button" class="btn btn-primary" id="btnAddSite">添加</button>
+    </div>
+    <div class="tags" id="siteTags"></div>
+
+    <div class="reco-title">常见推荐（点一下即可添加）</div>
+    <div class="reco" id="recoList"></div>
+  </section>
+
+  <section class="card">
+    <h2>永不自动翻译的网站</h2>
+    <p class="card-sub">这些站点保持原样。手动点图标或按快捷键仍然可以翻译。</p>
+
+    <div class="addbox">
+      <input type="text" id="blockInput" placeholder="输入域名，例如 mail.example.com" spellcheck="false" autocomplete="off">
+      <button type="button" class="btn btn-primary" id="btnAddBlock">添加</button>
+    </div>
+    <div class="tags" id="blockTags"></div>
+  </section>
+
+  <!-- 范围 -->
+  <section class="card">
+    <h2>翻译范围</h2>
+    <div class="row">
+      <div class="row-text">
+        <div class="label">一并翻译网页标题</div>
+        <div class="hint">浏览器标签页上的标题也翻成中文。</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="translateTitles"><span class="track"></span></label>
+    </div>
+    <div class="row">
+      <div class="row-text">
+        <div class="label">自动跳过已是中文的内容</div>
+        <div class="hint">中日韩混排的页面里，中文段落不会被乱翻。</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="autoSkipChinese"><span class="track"></span></label>
+    </div>
+    <div class="row">
+      <div class="row-text">
+        <div class="label">跟随动态加载的内容</div>
+        <div class="hint">无限滚动的页面、点开的评论，新出现的英文会自动翻译。</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="observeDynamic"><span class="track"></span></label>
+    </div>
+  </section>
+
+  <!-- 性能 -->
+  <section class="card">
+    <h2>性能与缓存</h2>
+    <div class="grid">
+      <label class="fld">
+        <span>每批翻译条数</span>
+        <input type="number" id="batchSize" min="1" max="20" step="1">
+        <em class="fld-hint">本地模型建议 4–6，云端可调到 10。</em>
+      </label>
+      <label class="fld">
+        <span>单条长度上限（字符）</span>
+        <input type="number" id="maxTextLength" min="500" max="20000" step="500">
+        <em class="fld-hint">超长的段落保留英文，避免翻坏。</em>
+      </label>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <div class="row-text">
+        <div class="label">已缓存译文</div>
+        <div class="hint" id="cacheInfo">读取中…</div>
+      </div>
+      <button type="button" class="btn" id="btnClearCache">清空缓存</button>
+    </div>
+  </section>
+
+  <div class="savebar">
+    <button type="button" class="btn btn-primary" id="btnSave">保存设置</button>
+    <span class="save-status" id="saveStatus"></span>
+  </div>
+
+  <!-- 帮助 -->
+  <section class="card help">
+    <h2>快捷键</h2>
+    <table class="keys">
+      <tr><td><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></td><td>翻译 / 还原当前页面</td></tr>
+      <tr><td><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></td><td>在中文与英文原文之间切换</td></tr>
+    </table>
+    <p class="mini">想改成别的键位，打开 <a href="#" id="lnkShortcuts">Chrome 的快捷键设置页</a> 即可修改。</p>
+
+    <h2 style="margin-top:22px">本地服务连接</h2>
+    <p>检测默认端口包括 Strata 47831/47832、Ollama 11434、LM Studio 1234、llama.cpp 8080。未知端口请手动填写。仅自动探测，不启动或安装模型。</p>
+    <p class="mini">若 Ollama 返回 403，请依据 Ollama 的官方说明仅授权本扩展的来源，不要开放任意网站。</p>
+
+    <h2 style="margin-top:22px">支持的域名写法</h2>
+    <table class="keys">
+      <tr><td><code>example.com</code></td><td>该域名和它的全部子域名</td></tr>
+      <tr><td><code>*.example.com</code></td><td>同上（写法等价）</td></tr>
+      <tr><td><code>news.*</code></td><td>匹配 news. 开头的任意域名</td></tr>
+    </table>
+  </section>
+
+</div>
+<script src="../shared/config.js"></script>
+<script src="../shared/light-provider.js"></script>
+<script src="../light/runtime.js"></script>
+<script src="options.js"></script>
+</body>
+</html>
